@@ -206,9 +206,11 @@ Textures by VanessaE (CC-BY-SA 4.0)
   moretrees_birch_trunk.png
   moretrees_palm_leaves.png
   moretrees_birch_trunk_top.png
-  moretrees_palm_sapling.png
   ethereal_banana_wood.png (edited)
   ethereal_olive_wood.png (edited)
+
+Textures by Skybuilder1717 (CC0)
+  moretrees_palm_sapling.png
 
 Based on default ice texture by asl97 (CC BY-SA 3.0):
   ethereal_brick_ice.png [edited by philipmi]
