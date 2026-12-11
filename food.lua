@@ -392,16 +392,17 @@ core.register_craft({
 
 core.register_node("ethereal:olive", {
 	description = S("Olive"),
-	drawtype = "plantlike",
+	drawtype = "torchlike", -- was "plantlike"
 	tiles = {"ethereal_olive.png"},
 	inventory_image = "ethereal_olive_fruit.png",
 	wield_image = "ethereal_olive_fruit.png",
-	visual_scale = 0.2,
+--	visual_scale = 0.2,
 	paramtype = "light",
 	sunlight_propagates = true,
 	walkable = false,
 	selection_box = {
-		type = "fixed", fixed = {-0.1, -0.5, -0.1, 0.1, -0.3, 0.1}
+--		type = "fixed", fixed = {-0.1, -0.5, -0.1, 0.1, -0.3, 0.1}
+		type = "fixed", fixed = {-0.3, -0.4, -0.3, 0.3, 0.2, 0.3}
 	},
 	groups = {food_olive = 1, fleshy = 3, dig_immediate = 3, leafdecay_drop = 1},
 	on_use = core.item_eat(1),

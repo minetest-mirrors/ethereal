@@ -74,6 +74,9 @@ Textures by TenPlus1 and resized/edited by NameNotQuality (CC0):
   ethereal_willow_trunk_top.png
   ethereal_willow_wood.png
 
+Textures by PixelDonutofCanada91 (CC0):
+  ethereal_olive.png [edited]
+
 Textures by Felfa and resized/edited by NameNotQuality (CC0):
   ethereal_olive_trunk.png
   ethereal_olive_trunk_top.png
