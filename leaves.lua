@@ -541,6 +541,13 @@ decay({"ethereal:poplar_trunk"}, {"ethereal:poplar_leaves_red",
 
 if core.settings:get_bool("ethereal.leaf_particles") ~= false then
 
+	-- localize a few things to speed things up
+	local add_particlespawner = core.add_particlespawner
+	local connected_players = core.get_connected_players
+	local find_nodes_in_area = core.find_nodes_in_area
+	local get_node = core.get_node
+	local math_min, math_random = math.min, math.random
+
 	local leaf_list = {
 		["ethereal:frost_leaves"] = {"331b37", 9},
 		["ethereal:bananaleaves"] = {"b1b169"}, --{"28581e"},
@@ -571,92 +578,55 @@ if core.settings:get_bool("ethereal.leaf_particles") ~= false then
 		["xnether:blue_leaves"] = {"44acda"}
 	}
 
-	-- make leaf table for search instead of using group:leaves
-	local leaf_nodes = {}
-
-	for name in pairs(leaf_list) do
-		leaf_nodes[#leaf_nodes + 1] = name
-	end
+	local leaf_nodes = {} -- node list instead of group:leaves
+	local leaf_info = {} -- node name = {texture, glow}
 
 	local tweenable = core.features.particlespawner_tweenable and true
---[[
-	core.register_abm({
-		label = "Ethereal falling leaves",
-		nodenames = leaf_nodes,
-		neighbors = {"air"},
-		interval = 8,
-		chance = 90,
-		catch_up = false,
+	local base_texture = tweenable
+		and "ethereal_falling_leaf_animated.png" or "ethereal_falling_leaf.png"
 
-		action = function(pos, node, aoc, aocw)
+	local anim = tweenable
+		and {type = "vertical_frames", aspect_w = 16, aspect_h = 16, length = 1}
 
-			local prop = leaf_list[node.name] ; if not prop then return end
+	for name, prop in pairs(leaf_list) do -- build leaf node and info lists
 
-			local def = {
-				amount = 1, time = 2,
-				minpos = {x = pos.x - 0.4, y = pos.y - 0.55, z = pos.z - 0.4},
-				maxpos = {x = pos.x + 0.4, y = pos.y - 0.55, z = pos.z + 0.4},
-				minvel = {x = -0.8, y = -1, z = -0.8},
-				maxvel = {x = 0.8, y = -3, z = 0.8},
-				minacc = {x = -0.05, y = -0.1, z = -0.05},
-				maxacc = {x = 0.05, y = -0.3, z = 0.05},
-				minexptime = 5, maxexptime = 10,
-				minsize = 3, maxsize = 4,
-				collisiondetection = true,
-				collision_removal = true,
-				texture = "ethereal_falling_leaf.png^[multiply:#" .. prop[1],
-				vertical = true,
-				glow = prop[2]
-			}
+		leaf_nodes[#leaf_nodes + 1] = name
 
-			if tweenable then
-				def.texture = "ethereal_falling_leaf_animated.png^[multiply:#" .. prop[1]
-				def.animation = {
-					type = 'vertical_frames', aspect_w = 16, aspect_h = 16, length = 1
-				}
-			end
-
-			core.add_particlespawner(def)
-		end
-	})
-]]--
-
-	-- A different way of doing falling leaves, only show leaf particles to the
-	-- player that is in their current fov
-
-	local function leaf_particle(pos, prop, playername)
-
-		local def = {
-			amount = 1, time = 2,
-			minpos = {x = pos.x - 0.4, y = pos.y - 0.55, z = pos.z - 0.4}, -- below leaf
-			maxpos = {x = pos.x + 0.4, y = pos.y - 0.55, z = pos.z + 0.4},
-			minvel = {x = -0.8, y = -1, z = -0.8},
-			maxvel = {x = 0.8, y = -3, z = 0.8},
-			minacc = {x = -0.05, y = -0.1, z = -0.05}, -- slow falling
-			maxacc = {x = 0.05, y = -0.3, z = 0.05},
-			minexptime = 5, maxexptime = 10,
-			minsize = 3, maxsize = 4,
-			collisiondetection = true,
-			collision_removal = true,
-			texture = "ethereal_falling_leaf.png^[multiply:#" .. prop[1],
-			vertical = true,
-			glow = prop[2],
-			playername = playername -- only player can see particles
-		}
-
-		if tweenable then
-			def.texture = "ethereal_falling_leaf_animated.png^[multiply:#" .. prop[1]
-			def.animation = {
-					type = "vertical_frames", aspect_w = 16, aspect_h = 16, length = 1}
-		end
-
-		core.add_particlespawner(def)
+		leaf_info[name] = {
+			texture = base_texture .. "^[multiply:#" .. prop[1], glow = prop[2]}
 	end
 
-	-- localize a few things to hopefully speed things up
-	local connected_players = core.get_connected_players
-	local find_nodes_in_area = core.find_nodes_in_area
-	local math_min, math_random, get_node = math.min, math.random, core.get_node
+	local spawn_def = { -- single table for particle use
+		amount = 1, time = 2,
+		minpos = {x = 0, y = 0, z = 0},
+		maxpos = {x = 0, y = 0, z = 0},
+		minvel = {x = -0.8, y = -1, z = -0.8},
+		maxvel = {x = 0.8, y = -3, z = 0.8},
+		minacc = {x = -0.05, y = -0.1, z = -0.05}, -- slow falling
+		maxacc = {x = 0.05, y = -0.3, z = 0.05},
+		minexptime = 5, maxexptime = 10,
+		minsize = 3, maxsize = 4,
+		collisiondetection = true,
+		collision_removal = true,
+		vertical = true,
+		animation = anim
+	}
+
+	local function leaf_particle(pos, info, playername)
+
+		local minp, maxp = spawn_def.minpos, spawn_def.maxpos
+		local x, y, z = pos.x, pos.y - 0.55, pos.z -- below leaf
+
+		minp.x, minp.y, minp.z = x - 0.4, y, z - 0.4
+		maxp.x, maxp.y, maxp.z = x + 0.4, y, z + 0.4
+
+		spawn_def.texture = info.texture
+		spawn_def.glow = info.glow
+		spawn_def.playername = playername -- only this player sees it
+
+		add_particlespawner(spawn_def)
+	end
+
 	local timer = 0
 
 	core.register_globalstep(function(dtime)
@@ -666,36 +636,27 @@ if core.settings:get_bool("ethereal.leaf_particles") ~= false then
 		for _, player in ipairs(connected_players()) do
 
 			local ppos = player:get_pos()
-			local pname = player:get_player_name()
 			local dir = player:get_look_dir()
 
-			-- only search in the area the player is looking
-			local center = {
-				x = ppos.x + dir.x * 10,
-				y = ppos.y + dir.y * 2,
-				z = ppos.z + dir.z * 10
-			}
+			-- only search the area the player is looking at
+			local cx = ppos.x + dir.x * 10
+			local cy = ppos.y + dir.y * 2
+			local cz = ppos.z + dir.z * 10
 
-			local minp = {x = center.x - 8 , y = center.y - 1, z = center.z - 8}
-			local maxp = {x = center.x + 8, y = center.y + 10, z = center.z + 8}
-			local leaves = find_nodes_in_area(minp, maxp, leaf_nodes)
+			local leaves = find_nodes_in_area(
+				{x = cx - 8, y = cy - 1,  z = cz - 8},
+				{x = cx + 8, y = cy + 10, z = cz + 8}, leaf_nodes)
+
 			local count = #leaves
-
--- testing only
---for _,pos in ipairs(leaves) do
---	core.add_particle({pos = pos, texture = "heart.png", glow = 5,
---		expirationtime = 5, size = 6, collisiondetection = false, vertical = false})
---end
 
 			if count > 0 then
 
-				local amount = math_min(count, 3) -- max 3 particles
+				local pname = player:get_player_name()
 
-				for _ = 1, amount do
+				for n = 1, math_min(count, 3) do -- max 3 particles
 
-					local pos = leaves[math_random(1, count)]
-					local node = get_node(pos)
-					local prop = leaf_list[node.name]
+					local pos = leaves[math_random(count)]
+					local prop = leaf_info[get_node(pos).name]
 
 					if prop then
 						leaf_particle(pos, prop, pname)
