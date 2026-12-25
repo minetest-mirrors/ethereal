@@ -14,9 +14,9 @@ core.register_craft({
 	recipe = {
 		{"default:mese_crystal", "ethereal:crystal_spike"},
 		{"ethereal:crystal_spike", "default:mese_crystal"},
-		{"bucket:bucket_water", ""}
+		{"group:water_bucket", ""}
 	},
-	replacements = {{"bucket:bucket_water", "bucket:bucket_empty"}}
+	replacements = {{"group:water_bucket", "bucket:bucket_empty"}}
 })
 
 -- Crystal Spike (Hurts if you touch it)
